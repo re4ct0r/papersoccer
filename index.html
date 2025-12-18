@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paper Soccer - Play vs AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 1100px;
+        }
+
+        .game-wrapper {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+
+        .game-area {
+            flex: 1;
+        }
+
+        .side-panel {
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .game-info {
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .status {
+            font-size: 1em;
+            font-weight: bold;
+        }
+
+        .status.your-turn {
+            color: #2196F3;
+        }
+
+        .status.ai-turn {
+            color: #f44336;
+        }
+
+        .status.game-over {
+            color: #4CAF50;
+        }
+
+        .status.loading {
+            color: #FF9800;
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            padding: 0px;
+        }
+
+        canvas {
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            background: white;
+        }
+
+        canvas:hover {
+            border-color: #ddd;
+        }
+
+        canvas.disabled {
+            cursor: not-allowed;
+        }
+
+        .difficulty-section {
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+
+        .difficulty-section h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .difficulty-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .difficulty-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .difficulty-option:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .difficulty-option.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .difficulty-option.disabled input[type="radio"] {
+            cursor: not-allowed;
+        }
+
+        .difficulty-option.disabled label {
+            cursor: not-allowed;
+        }
+
+        .difficulty-option input[type="radio"] {
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        .difficulty-option label {
+            cursor: pointer;
+            font-size: 0.95em;
+            flex: 1;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .reset-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .reset-btn:hover:not(:disabled) {
+            background: #45a049;
+        }
+
+        .loading-screen {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #666;
+            margin-top: 15px;
+            font-size: 1.1em;
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            font-size: 0.9em;
+        }
+
+        .legend h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .legend-item {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 8px;
+        }
+
+        .legend-color {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 5px;
+            vertical-align: middle;
+            border: 1px solid #999;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #c62828;
+        }
+
+        @media (max-width: 900px) {
+            .game-wrapper {
+                flex-direction: column;
+            }
+
+            .side-panel {
+                width: 100%;
+                order: 2;
+            }
+
+            .game-area {
+                order: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+
+            canvas {
+                max-width: 100%;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚽ Paper Soccer</h1>
+
+        <div id="loadingScreen" class="loading-screen">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Loading AI model...</div>
+            <div class="loading-text" style="font-size: 0.9em; color: #999; margin-top: 10px;">
+                This may take a few seconds on first load
+            </div>
+        </div>
+
+        <div id="gameScreen" style="display: none;">
+            <div class="game-wrapper">
+                <div class="game-area">
+                    <div class="canvas-container">
+                        <canvas id="gameCanvas" width="580" height="800"></canvas>
+                    </div>
+                </div>
+
+                <div class="side-panel">
+                    <div class="game-info">
+                        <div class="info-row">
+                            <span class="info-label">Status:</span>
+                            <span class="status" id="status">Your Turn</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Moves:</span>
+                            <span id="moveCount">0</span>
+                        </div>
+                    </div>
+
+                    <div class="difficulty-section">
+                        <h3>AI Difficulty</h3>
+                        <div class="difficulty-options">
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-easy" name="difficulty" value="2">
+                                <label for="diff-easy">Easy</label>
+                            </div>
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-normal" name="difficulty" value="100">
+                                <label for="diff-normal">Normal</label>
+                            </div>
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-hard" name="difficulty" value="200" checked>
+                                <label for="diff-hard">Hard</label>
+                            </div>
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-expert" name="difficulty" value="350">
+                                <label for="diff-expert">Expert</label>
+                            </div>
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-master" name="difficulty" value="500">
+                                <label for="diff-master">Master</label>
+                            </div>
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-grandmaster" name="difficulty" value="700">
+                                <label for="diff-grandmaster">Grandmaster</label>
+                            </div>
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-insane" name="difficulty" value="850">
+                                <label for="diff-insane">Insane</label>
+                            </div>
+                            <div class="difficulty-option">
+                                <input type="radio" id="diff-impossible" name="difficulty" value="1000">
+                                <label for="diff-impossible">Impossible</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="reset-btn" onclick="resetGame()" id="resetBtn">New Game</button>
+                </div>
+            </div>
+
+            <!--
+            <div class="legend">
+                <h3>How to Play:</h3>
+                <div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #FFD700; border-color: #000;"></span>
+                        Ball
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #90EE90;"></span>
+                        Valid Moves (click to move)
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #2196F3;"></span>
+                        Your Goal (top)
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: #4CAF50;"></span>
+                        AI Goal (bottom)
+                    </div>
+                </div>
+                <p style="margin-top: 10px;">Click on any light green circle to move the ball. Try to reach the AI's goal (bottom) while preventing the AI from reaching yours (top)!</p>
+            </div>
+            -->
+
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <!-- Load ONNX Runtime Web from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.16.3/dist/ort.min.js"></script>
+
+    <!-- Load our game modules -->
+    <script src="js/game.js"></script>
+    <script src="js/neural.js"></script>
+    <script src="js/mcts.js"></script>
+
+    <script>
+        // Global game state
+        let game = null;
+        let board = null;
+        let player = 1;
+        let nnet = null;
+        let mcts = null;
+        let gameOver = false;
+        let winner = null;
+        let moveCount = 0;
+        let aiThinking = false;
+        let isProcessing = false;
+        let currentDifficulty = 200; // Default: Hard
+
+        // Track recent move lines for coloring (separate for each player)
+        let player1RecentLines = []; // Array of {x, y} positions from player 1's last turn
+        let player2RecentLines = []; // Array of {x, y} positions from player 2's last turn
+        let lastMovingPlayer = null; // Track which player made the last move
+
+        // Canvas setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const CELL_SIZE = 20;
+        const BOARD_WIDTH = 25;
+        const BOARD_HEIGHT = 31;
+        const OFFSET_X = 40;  // 40px margin on all sides
+        const OFFSET_Y = 100; // 40px margin + 60px for top goal extension
+
+        /**
+         * Initialize the game and load the AI model
+         */
+        async function initGame() {
+            try {
+                console.log('Initializing game...');
+
+                // Create game instance
+                game = new PilkarzykiGame();
+                board = game.getInitBoard();
+                player = 1;
+                gameOver = false;
+                winner = null;
+                moveCount = 0;
+                aiThinking = false;
+
+                // Reset recent move tracking
+                player1RecentLines = [];
+                player2RecentLines = [];
+                lastMovingPlayer = null;
+
+                // Load neural network
+                updateLoadingText('Loading AI model...');
+                nnet = new NeuralNetwork();
+                await nnet.loadModel('models/model.onnx');
+
+                // Create MCTS with current difficulty
+                updateLoadingText('Initializing AI...');
+                mcts = new MCTS(game, nnet, {
+                    numMCTSSims: currentDifficulty,
+                    cpuct: 1.0
+                });
+
+                console.log('Game initialized successfully!');
+
+                // Hide loading screen and show game
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('gameScreen').style.display = 'block';
+
+                // Draw initial board
+                drawBoard();
+                updateStatus();
+
+                // Setup difficulty change listeners
+                setupDifficultyListeners();
+
+            } catch (error) {
+                console.error('Error initializing game:', error);
+                showError('Failed to load AI model. Please make sure the model file exists at models/model.onnx');
+            }
+        }
+
+        /**
+         * Setup event listeners for difficulty changes
+         */
+        function setupDifficultyListeners() {
+            const difficultyRadios = document.querySelectorAll('input[name="difficulty"]');
+            difficultyRadios.forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (aiThinking || isProcessing) {
+                        // Prevent changing difficulty during AI thinking
+                        e.preventDefault();
+                        return;
+                    }
+                    const newDifficulty = parseInt(e.target.value);
+                    changeDifficulty(newDifficulty);
+                });
+            });
+
+            // Make entire difficulty option div clickable
+            const difficultyOptions = document.querySelectorAll('.difficulty-option');
+            difficultyOptions.forEach(option => {
+                option.addEventListener('click', (e) => {
+                    if (aiThinking || isProcessing) {
+                        return;
+                    }
+                    // Find the radio button within this option
+                    const radio = option.querySelector('input[type="radio"]');
+                    if (radio && !radio.checked) {
+                        radio.checked = true;
+                        const newDifficulty = parseInt(radio.value);
+                        changeDifficulty(newDifficulty);
+                    }
+                });
+            });
+        }
+
+        /**
+         * Change AI difficulty
+         */
+        function changeDifficulty(numSims) {
+            currentDifficulty = numSims;
+            console.log('Difficulty changed to:', numSims, 'simulations');
+
+            // Recreate MCTS with new difficulty
+            if (mcts && game && nnet) {
+                mcts = new MCTS(game, nnet, {
+                    numMCTSSims: currentDifficulty,
+                    cpuct: 1.0
+                });
+            }
+        }
+
+        /**
+         * Disable difficulty selection
+         */
+        function disableDifficultySelection() {
+            const difficultyOptions = document.querySelectorAll('.difficulty-option');
+            difficultyOptions.forEach(option => {
+                option.classList.add('disabled');
+            });
+            const difficultyRadios = document.querySelectorAll('input[name="difficulty"]');
+            difficultyRadios.forEach(radio => {
+                radio.disabled = true;
+            });
+        }
+
+        /**
+         * Enable difficulty selection
+         */
+        function enableDifficultySelection() {
+            const difficultyOptions = document.querySelectorAll('.difficulty-option');
+            difficultyOptions.forEach(option => {
+                option.classList.remove('disabled');
+            });
+            const difficultyRadios = document.querySelectorAll('input[name="difficulty"]');
+            difficultyRadios.forEach(radio => {
+                radio.disabled = false;
+            });
+        }
+
+        function updateLoadingText(text) {
+            const loadingTextEl = document.querySelector('.loading-text');
+            if (loadingTextEl) {
+                loadingTextEl.textContent = text;
+            }
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+        }
+
+        function hideError() {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.style.display = 'none';
+        }
+
+        /**
+         * Calculate which cells are drawn for a given move
+         * Returns array of {x, y} positions that will be marked
+         */
+        function calculateMoveCells(fromX, fromY, action) {
+            const cells = [];
+
+            // Convert action to direction
+            let actionAdj = action;
+            if (action >= 4) actionAdj = action + 1;
+
+            const dx = Math.floor(actionAdj / 3) - 1;
+            const dy = (actionAdj % 3) - 1;
+
+            // Calculate the cells between current position and target position
+            // The ball moves 3 cells in the given direction
+            for (let step = 1; step <= 3; step++) {
+                const cellX = fromX + dx * step;
+                const cellY = fromY + dy * step;
+                cells.push({x: cellX, y: cellY});
+            }
+
+            return cells;
+        }
+
+        /**
+         * Draw the game board
+         */
+        function drawBoard() {
+            if (!board) return;
+
+            // Clear canvas
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const pieces = board.pieces;
+            const ballPos = board.ballPosition;
+
+            // Draw grid points
+            ctx.fillStyle = '#666';
+            for (let x = 0; x < BOARD_WIDTH; x++) {
+                for (let y = 0; y < BOARD_HEIGHT; y++) {
+                    if (x % 3 === 0 && y % 3 === 0) {
+                        const screenX = OFFSET_X + x * CELL_SIZE;
+                        const screenY = OFFSET_Y + y * CELL_SIZE;
+                        ctx.beginPath();
+                        ctx.arc(screenX, screenY, 2, 0, 2 * Math.PI);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // Draw lines (visited edges)
+            for (let x = 0; x < BOARD_WIDTH; x++) {
+                for (let y = 0; y < BOARD_HEIGHT; y++) {
+                    if (pieces[x][y] === 1) {
+                        const screenX = OFFSET_X + x * CELL_SIZE;
+                        const screenY = OFFSET_Y + y * CELL_SIZE;
+
+                        // Check if this line is part of either player's recent moves
+                        const isPlayer1Move = player1RecentLines.some(line => line.x === x && line.y === y);
+                        const isPlayer2Move = player2RecentLines.some(line => line.x === x && line.y === y);
+
+                        // Set color and line width based on which player's move it is
+                        if (isPlayer1Move) {
+                            // Green for human (player 1)
+                            ctx.strokeStyle = '#4CAF50';
+                            ctx.lineWidth = 3;
+                        } else if (isPlayer2Move) {
+                            // Blue for AI (player -1)
+                            ctx.strokeStyle = '#2196F3';
+                            ctx.lineWidth = 3;
+                        } else {
+                            ctx.strokeStyle = '#404040';
+                            ctx.lineWidth = 3;
+                        }
+
+                        ctx.beginPath();
+                        if (x % 3 === 0 && y % 3 === 0) {
+                            // Grid point - don't draw
+                        } else if (x % 3 === 0) {
+                            // Vertical line
+                            ctx.moveTo(screenX, screenY - CELL_SIZE);
+                            ctx.lineTo(screenX, screenY + CELL_SIZE);
+                        } else if (y % 3 === 0) {
+                            // Horizontal line
+                            ctx.moveTo(screenX - CELL_SIZE, screenY);
+                            ctx.lineTo(screenX + CELL_SIZE, screenY);
+                        } else if ((x - 1) % 3 === 0 && (y - 1) % 3 === 0) {
+                            // Diagonal \
+                            ctx.moveTo(screenX - CELL_SIZE, screenY - CELL_SIZE);
+                            ctx.lineTo(screenX + CELL_SIZE, screenY + CELL_SIZE);
+                        } else if ((x - 2) % 3 === 0 && (y - 2) % 3 === 0) {
+                            // Diagonal \
+                            ctx.moveTo(screenX - CELL_SIZE, screenY - CELL_SIZE);
+                            ctx.lineTo(screenX + CELL_SIZE, screenY + CELL_SIZE);
+                        } else if ((x - 1) % 3 === 0 && (y - 2) % 3 === 0) {
+                            // Diagonal /
+                            ctx.moveTo(screenX - CELL_SIZE, screenY + CELL_SIZE);
+                            ctx.lineTo(screenX + CELL_SIZE, screenY - CELL_SIZE);
+                        } else if ((x - 2) % 3 === 0 && (y - 1) % 3 === 0) {
+                            // Diagonal /
+                            ctx.moveTo(screenX - CELL_SIZE, screenY + CELL_SIZE);
+                            ctx.lineTo(screenX + CELL_SIZE, screenY - CELL_SIZE);
+                        }
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            if (ballPos[1] < 0 || ballPos[1] > BOARD_HEIGHT - 1) {
+                // Set color and line width based on which player's move it is
+                if (player == 1) {
+                    // Green for human (player 1)
+                    ctx.strokeStyle = '#4CAF50';
+                    ctx.lineWidth = 3;
+                } else {
+                    // Blue for AI (player -1)
+                    ctx.strokeStyle = '#2196F3';
+                    ctx.lineWidth = 3;
+                }
+
+                const screenXPrev = OFFSET_X + board.ballPositionPrevious[0] * CELL_SIZE;
+                const screenYPrev = OFFSET_Y + board.ballPositionPrevious[1] * CELL_SIZE;
+                const screenXCurr = OFFSET_X + board.ballPosition[0] * CELL_SIZE;
+                const screenYCurr = OFFSET_Y + board.ballPosition[1] * CELL_SIZE;
+                ctx.moveTo(screenXPrev, screenYPrev);
+                ctx.lineTo(screenXCurr, screenYCurr);
+                ctx.stroke();
+            }
+
+            const gateLeft = board.gateLeft;
+            const gateRight = board.gateRight;
+
+            // Draw extended goal boxes (purely visual)
+            const goalWidth = (gateRight - gateLeft) * CELL_SIZE;
+            const topGoalX = OFFSET_X + gateLeft * CELL_SIZE;
+            const topGoalY = OFFSET_Y - 60;  // 60px (3 cells) above the field
+            const bottomGoalY = OFFSET_Y + (BOARD_HEIGHT - 1) * CELL_SIZE;
+
+            // Top goal box (blue)
+            ctx.fillStyle = 'rgba(33, 150, 243, 0.1)';
+            ctx.fillRect(topGoalX, topGoalY, goalWidth, 60);
+            ctx.strokeStyle = '#2196F3';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            // Back wall
+            ctx.moveTo(topGoalX, topGoalY);
+            ctx.lineTo(topGoalX + goalWidth, topGoalY);
+            // Left wall
+            ctx.moveTo(topGoalX, topGoalY);
+            ctx.lineTo(topGoalX, OFFSET_Y);
+            // Right wall
+            ctx.moveTo(topGoalX + goalWidth, topGoalY);
+            ctx.lineTo(topGoalX + goalWidth, OFFSET_Y);
+            ctx.stroke();
+
+            // Bottom goal box (green)
+            ctx.fillStyle = 'rgba(76, 175, 80, 0.1)';
+            ctx.fillRect(topGoalX, bottomGoalY, goalWidth, 60);
+            ctx.strokeStyle = '#4CAF50';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            // Left wall
+            ctx.moveTo(topGoalX, bottomGoalY);
+            ctx.lineTo(topGoalX, bottomGoalY + 60);
+            // Right wall
+            ctx.moveTo(topGoalX + goalWidth, bottomGoalY);
+            ctx.lineTo(topGoalX + goalWidth, bottomGoalY + 60);
+            // Back wall
+            ctx.moveTo(topGoalX, bottomGoalY + 60);
+            ctx.lineTo(topGoalX + goalWidth, bottomGoalY + 60);
+            ctx.stroke();
+
+            // Draw field borders
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'butt';
+            ctx.beginPath();
+
+            // Top border (excluding goal opening)
+            ctx.moveTo(OFFSET_X, OFFSET_Y);
+            ctx.lineTo(OFFSET_X + gateLeft * CELL_SIZE, OFFSET_Y);
+            ctx.moveTo(OFFSET_X + gateRight * CELL_SIZE, OFFSET_Y);
+            ctx.lineTo(OFFSET_X + (BOARD_WIDTH - 1) * CELL_SIZE, OFFSET_Y);
+
+            // Bottom border (excluding goal opening)
+            ctx.moveTo(OFFSET_X, bottomGoalY);
+            ctx.lineTo(OFFSET_X + gateLeft * CELL_SIZE, bottomGoalY);
+            ctx.moveTo(OFFSET_X + gateRight * CELL_SIZE, bottomGoalY);
+            ctx.lineTo(OFFSET_X + (BOARD_WIDTH - 1) * CELL_SIZE, bottomGoalY);
+
+            // Left border
+            ctx.moveTo(OFFSET_X, OFFSET_Y);
+            ctx.lineTo(OFFSET_X, bottomGoalY);
+
+            // Right border
+            ctx.moveTo(OFFSET_X + (BOARD_WIDTH - 1) * CELL_SIZE, OFFSET_Y);
+            ctx.lineTo(OFFSET_X + (BOARD_WIDTH - 1) * CELL_SIZE, bottomGoalY);
+
+            ctx.stroke();
+            ctx.lineCap = 'round';
+
+            // Draw goal opening edges (visual indicator lines)
+            /*ctx.lineWidth = 2;
+            ctx.strokeStyle = '#2196F3';
+            ctx.beginPath();
+            ctx.moveTo(topGoalX, OFFSET_Y);
+            ctx.lineTo(topGoalX + goalWidth, OFFSET_Y);
+            ctx.stroke();*/
+
+            /*
+            ctx.strokeStyle = '#4CAF50';
+            ctx.beginPath();
+            ctx.moveTo(topGoalX, bottomGoalY);
+            ctx.lineTo(topGoalX + goalWidth, bottomGoalY);
+            ctx.stroke();
+            */
+
+            // Draw valid moves
+            
+            if (!gameOver && player === 1 && !aiThinking) {
+                const validMoves = getValidMoves();
+                if (validMoves.length > 0) {
+                    ctx.fillStyle = 'rgba(144, 238, 144, 0.2)';
+                    ctx.strokeStyle = '#4CAF5080';
+                    ctx.lineWidth = 2;
+
+                    validMoves.forEach(move => {
+                        const screenX = OFFSET_X + move.target[0] * CELL_SIZE;
+                        const screenY = OFFSET_Y + move.target[1] * CELL_SIZE;
+                        ctx.beginPath();
+                        ctx.arc(screenX, screenY, 12, 0, 2 * Math.PI);
+                        ctx.fill();
+                        ctx.stroke();
+                    });
+                }
+            }
+
+            // Draw ball
+            const ballScreenX = OFFSET_X + ballPos[0] * CELL_SIZE;
+            const ballScreenY = OFFSET_Y + ballPos[1] * CELL_SIZE;
+
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(ballScreenX, ballScreenY, 10, 0, 2 * Math.PI);
+            ctx.fill();
+
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        /**
+         * Get valid moves for current player
+         */
+        function getValidMoves() {
+            if (gameOver) return [];
+
+            const validMoveArray = game.getValidMoves(board, player);
+            const validActions = [];
+
+            for (let action = 0; action < 8; action++) {
+                if (validMoveArray[action] === 1) {
+                    // Convert action to direction
+                    let actionAdj = action;
+                    if (action >= 4) actionAdj = action + 1;
+
+                    const dx = Math.floor(actionAdj / 3) - 1;
+                    const dy = (actionAdj % 3) - 1;
+
+                    const ballPos = board.ballPosition;
+                    const target = [ballPos[0] + dx * 3, ballPos[1] + dy * 3];
+
+                    validActions.push({
+                        action: action,
+                        target: target,
+                        direction: [dx, dy]
+                    });
+                }
+            }
+
+            console.log('Valid moves:', validActions);
+            return validActions;
+        }
+
+        /**
+         * Make a move (human or AI)
+         */
+        async function makeMove(action) {
+            console.log('makeMove called with action:', action);
+            if (gameOver) {
+                console.log('makeMove returning early - game is over');
+                return;
+            }
+
+            // Save current player before move
+            const currentPlayer = player;
+
+            // If this is the first move of a new turn for player 1, clear their previous lines
+            // This happens when the last moving player was -1 and now player 1 is moving
+            if (lastMovingPlayer === -1 && currentPlayer === 1) {
+                player1RecentLines = [];
+            }
+
+            // Calculate which cells will be drawn for this move
+            const ballPos = board.ballPosition;
+            const newLines = calculateMoveCells(ballPos[0], ballPos[1], action);
+
+            // Add to player 1's recent lines (this is the human player)
+            player1RecentLines = player1RecentLines.concat(newLines);
+
+            // Update last moving player
+            lastMovingPlayer = currentPlayer;
+
+            console.log('Before move - player:', player, 'board:', board);
+            const [newBoard, newPlayer] = game.getNextState(board, player, action);
+            console.log('After getNextState - newPlayer:', newPlayer, 'newBoard:', newBoard);
+
+            board = newBoard;
+            player = newPlayer;
+            moveCount++;
+
+            // Disable difficulty selection after first move
+            if (moveCount === 1) {
+                disableDifficultySelection();
+            }
+
+            // Check if game ended
+            const gameEnded = game.getGameEnded(board, player);
+            console.log('Game ended check:', gameEnded);
+            if (gameEnded !== 0) {
+                gameOver = true;
+                winner = gameEnded * player;
+            }
+
+            console.log('Calling drawBoard...');
+            drawBoard();
+            console.log('Calling updateStatus...');
+            updateStatus();
+
+            // If it's AI's turn and game not over, let AI play
+            if (!gameOver && player === -1) {
+                console.log('AI turn detected, calling makeAIMove...');
+                // Yield to browser to render the player's move before AI starts
+                await new Promise(resolve => setTimeout(resolve, 1));
+                await makeAIMove();
+                // Redraw board after AI completes to show valid moves for player
+                drawBoard();
+                updateStatus();
+            }
+        }
+
+        /**
+         * AI makes a move using MCTS
+         */
+        async function makeAIMove() {
+            if (gameOver || aiThinking) return;
+
+            aiThinking = true;
+            updateStatus();
+            canvas.classList.add('disabled');
+            await new Promise(resolve => setTimeout(resolve, 50));
+
+            try {
+                // Keep making moves while it's AI's turn
+                while (player === -1 && !gameOver) {
+                    // If this is the first move of a new turn for player -1, clear their previous lines
+                    // This happens when the last moving player was 1 and now player -1 is moving
+                    if (lastMovingPlayer === 1 && player === -1) {
+                        player2RecentLines = [];
+                        lastMovingPlayer = -1; // Update immediately to avoid clearing on subsequent moves
+                    }
+
+                    let action = 0;
+
+                    if (board.ballPosition[0] >= board.gateLeft && board.ballPosition[0] <= board.gateRight && board.ballPosition[1] == 0
+                        && game.getGameEndedForMCTS(board, player)
+                    ) {
+                        if (board.ballPosition[0] == board.gateLeft) {
+                            action = 5;
+                        } else if (board.ballPosition[0] == (board.gateLeft + board.gateRight)/2) {
+                            action = 3;
+                        } else if (board.ballPosition[0] == board.gateRight) {
+                            action = 0;
+                        }
+
+                    } else if (board.ballPosition[0] >= board.gateLeft && board.ballPosition[0] <= board.gateRight && board.ballPosition[1] == BOARD_HEIGHT - 1) {
+                        if (board.ballPosition[0] == board.gateLeft) {
+                            action = 7;
+                        } else if (board.ballPosition[0] == (board.gateLeft + board.gateRight)/2) {
+                            action = 4;
+                        } else if (board.ballPosition[0] == board.gateRight) {
+                            action = 2;
+                        }
+
+                    } else {
+                        // Get canonical form for AI
+                        const canonicalBoard = game.getCanonicalForm(board, player);
+
+                        // Get action probabilities from MCTS
+                        const actionProbs = await mcts.getActionProb(canonicalBoard, 0);
+
+                        // Choose action (greedy)
+                        let maxProb = actionProbs[0];
+                        for (let i = 1; i < actionProbs.length; i++) {
+                            if (actionProbs[i] > maxProb) {
+                                maxProb = actionProbs[i];
+                                action = i;
+                            }
+                        }
+
+                        // Rotate action for player -1 (critical fix!)
+                        if (player === -1) {
+                            action = 7 - action;
+                        }
+                    }
+
+                    // Calculate which cells will be drawn for this move
+                    const ballPos = board.ballPosition;
+                    const newLines = calculateMoveCells(ballPos[0], ballPos[1], action);
+
+                    // Add to player 2's recent lines (this is the AI)
+                    player2RecentLines = player2RecentLines.concat(newLines);
+
+                    // Make the move
+                    const [newBoard, newPlayer] = game.getNextState(board, player, action);
+
+                    board = newBoard;
+                    player = newPlayer;
+                    moveCount++;
+
+                    // Check if game ended
+                    const gameEnded = game.getGameEnded(board, player);
+                    if (gameEnded !== 0) {
+                        gameOver = true;
+                        winner = gameEnded * player;
+                        break;
+                    }
+
+                    // Update display
+                    drawBoard();
+                    updateStatus();
+
+                    // Small delay so user can see moves
+                    await new Promise(resolve => setTimeout(resolve, 1));
+                }
+            } finally {
+                aiThinking = false;
+                canvas.classList.remove('disabled');
+                updateStatus();
+            }
+        }
+
+        /**
+         * Update status display
+         */
+        function updateStatus() {
+            const statusEl = document.getElementById('status');
+            const moveCountEl = document.getElementById('moveCount');
+
+            moveCountEl.textContent = moveCount;
+
+            if (gameOver) {
+                statusEl.className = 'status game-over';
+                if (winner === 1) {
+                    statusEl.textContent = '🎉 You Won!';
+                } else if (winner === -1) {
+                    statusEl.textContent = '😔 AI Won!';
+                } else {
+                    statusEl.textContent = 'Draw!';
+                }
+            } else if (aiThinking) {
+                statusEl.className = 'status ai-turn';
+                statusEl.textContent = '🤖 AI Thinking...';
+            } else if (player === 1) {
+                statusEl.className = 'status your-turn';
+                statusEl.textContent = '👤 Your Turn';
+            } else {
+                statusEl.className = 'status ai-turn';
+                statusEl.textContent = '🤖 AI\'s Turn';
+            }
+        }
+
+        /**
+         * Handle canvas clicks
+         */
+        canvas.addEventListener('click', async (event) => {
+            console.log('Canvas clicked!');
+            console.log('Game state:', { board: !!board, gameOver, player, isProcessing, aiThinking });
+
+            if (!board || gameOver || player !== 1 || isProcessing || aiThinking) {
+                console.log('Click ignored due to game state');
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = event.clientX - rect.left;
+            const mouseY = event.clientY - rect.top;
+            console.log('Click position:', { mouseX, mouseY });
+
+            const validMoves = getValidMoves();
+            console.log('Checking against valid moves:', validMoves.length);
+
+            // Check if click is on a valid move
+            for (const move of validMoves) {
+                const screenX = OFFSET_X + move.target[0] * CELL_SIZE;
+                const screenY = OFFSET_Y + move.target[1] * CELL_SIZE;
+
+                const distance = Math.sqrt(
+                    Math.pow(mouseX - screenX, 2) +
+                    Math.pow(mouseY - screenY, 2)
+                );
+
+                console.log(`Move ${move.action}: target=(${move.target[0]},${move.target[1]}) screen=(${screenX},${screenY}) distance=${distance}`);
+
+                if (distance <= 15) {
+                    console.log('Move matched! Making move:', move.action);
+                    isProcessing = true;
+                    await makeMove(move.action);
+                    isProcessing = false;
+                    break;
+                }
+            }
+        });
+
+        /**
+         * Reset the game
+         */
+        async function resetGame() {
+            if (isProcessing || aiThinking) return;
+
+            hideError();
+
+            board = game.getInitBoard();
+            player = 1;
+            gameOver = false;
+            winner = null;
+            moveCount = 0;
+            aiThinking = false;
+
+            // Reset recent move tracking
+            player1RecentLines = [];
+            player2RecentLines = [];
+            lastMovingPlayer = null;
+
+            // Reset MCTS tree
+            if (mcts) {
+                mcts.reset();
+            }
+
+            // Re-enable difficulty selection for new game
+            enableDifficultySelection();
+
+            drawBoard();
+            updateStatus();
+        }
+
+        // Initialize game on load
+        window.onload = initGame;
+    </script>
+</body>
+</html>
